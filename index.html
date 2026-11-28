@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지금, 전시 — 전국 미술관·대안공간</title>
+<meta name="description" content="2026년 11월 28일 기준, 전국 미술관과 대안공간에서 열리고 있는 전시를 지역별·공간 유형별로 골라 보는 앱.">
+<meta name="theme-color" content="#F7F5F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="지금, 전시">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root{
+    --bg:#F7F5F0;
+    --paper:#FFFDF8;
+    --ink:#1B1B19;
+    --muted:#6F6C64;
+    --line:#E3DFD5;
+    --line-strong:#CFC9BB;
+    --terra:#AF5334;
+    --green:#2E463F;
+    --radius:14px;
+    --serif:"AppleMyungjo","Nanum Myeongjo","Noto Serif KR",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-top:env(safe-area-inset-top);
+    padding-left:env(safe-area-inset-left);
+    padding-right:env(safe-area-inset-right);
+  }
+  .wrap{max-width:720px;margin:0 auto}
+
+  /* ---------- hero ---------- */
+  .hero{padding:26px 20px 14px}
+  .eyebrow{
+    margin:0 0 10px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);font-weight:600;
+  }
+  .hero h1{
+    margin:0;font-family:var(--serif);font-weight:600;font-size:34px;line-height:1.15;
+    letter-spacing:-.02em;
+  }
+  .hero .lede{margin:10px 0 0;font-size:13px;color:var(--muted);max-width:34em;word-break:keep-all}
+
+  /* ---------- filters ---------- */
+  .filters{
+    position:sticky;top:0;z-index:20;
+    background:rgba(247,245,240,.94);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+    padding:10px 16px 12px;
+  }
+  .seg{
+    display:flex;gap:2px;padding:3px;margin:0;
+    border:1px solid var(--ink);border-radius:999px;background:transparent;
+  }
+  .seg-btn{
+    flex:1 1 0;appearance:none;border:0;background:transparent;color:var(--ink);
+    font-family:inherit;font-size:13px;font-weight:500;letter-spacing:.01em;
+    padding:8px 4px;border-radius:999px;cursor:pointer;
+    transition:background .18s ease,color .18s ease;
+  }
+  .seg-btn.is-on{background:var(--ink);color:var(--bg)}
+  .seg-btn:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+
+  .chips{
+    display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;margin:0 -2px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;appearance:none;cursor:pointer;
+    border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);
+    font-family:inherit;font-size:12.5px;padding:7px 12px;border-radius:999px;
+    white-space:nowrap;transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .chip .n{margin-left:5px;font-size:10.5px;font-variant-numeric:tabular-nums;opacity:.55}
+  .chip.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.is-on .n{opacity:.6}
+  .chip:active{transform:scale(.98)}
+
+  .tools{display:flex;gap:8px;margin-top:10px}
+  .search{
+    flex:1 1 auto;display:flex;align-items:center;gap:7px;min-width:0;
+    height:38px;padding:0 11px;background:var(--paper);
+    border:1px solid var(--line-strong);border-radius:var(--radius);
+  }
+  .search svg{flex:0 0 auto;opacity:.5}
+  .search input{
+    flex:1 1 auto;min-width:0;border:0;background:transparent;outline:none;
+    font-family:inherit;font-size:14px;color:var(--ink);padding:0;
+  }
+  .search input::placeholder{color:var(--muted)}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none}
+  .toggle{
+    flex:0 0 auto;height:38px;padding:0 13px;cursor:pointer;
+    border:1px solid var(--line-strong);border-radius:var(--radius);
+    background:var(--paper);color:var(--ink);font-family:inherit;font-size:12.5px;
+    font-variant-numeric:tabular-nums;
+  }
+  .toggle.is-on{background:#ECE7DB;border-color:var(--ink)}
+
+  /* ---------- results ---------- */
+  .result-line{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:14px 20px 4px;margin:0;font-size:11.5px;color:var(--muted);
+  }
+  .result-line b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .reset{
+    appearance:none;border:0;background:none;padding:0;cursor:pointer;
+    font-family:inherit;font-size:11.5px;color:var(--muted);text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .list{list-style:none;margin:0;padding:0 20px}
+
+  .card{padding:20px 0 22px;border-bottom:1px solid var(--line)}
+  .card:last-child{border-bottom:0}
+  .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+  .badge{
+    border:1px solid currentColor;border-radius:999px;padding:2px 7px;
+    font-size:10px;letter-spacing:.05em;font-weight:600;
+  }
+  .badge--inst{color:var(--green)}
+  .badge--alt{color:var(--terra)}
+  .region{
+    background:#EDE8DD;border-radius:999px;padding:2px 8px;
+    font-size:10.5px;color:#5E5A50;letter-spacing:.01em;
+  }
+  .sep{opacity:.4}
+  .status{margin-left:auto;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .status--soon{color:var(--terra);font-weight:600}
+
+  .card h2{
+    margin:10px 0 0;font-family:var(--serif);font-weight:600;font-size:19px;line-height:1.4;
+    letter-spacing:-.01em;word-break:keep-all;
+  }
+  .venue{margin:6px 0 0;font-size:12.5px;color:var(--ink);opacity:.85}
+  .artists{margin:3px 0 0;font-size:12px;color:var(--muted);word-break:keep-all}
+  .sum{
+    margin:9px 0 0;font-size:13px;line-height:1.65;color:var(--muted);word-break:keep-all;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+  }
+  .foot{
+    display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+    margin-top:12px;font-size:11.5px;color:var(--muted);
+  }
+  .dates,.fee{font-variant-numeric:tabular-nums}
+  .fee::before{content:"·";margin-right:9px;opacity:.5}
+  .more{
+    margin-left:auto;color:var(--ink);text-decoration:none;font-size:11.5px;
+    border-bottom:1px solid var(--line-strong);padding-bottom:1px;white-space:nowrap;
+  }  .more::after{content:" ↗";font-size:10px;opacity:.6}
+
+  .empty{padding:56px 24px 64px;text-align:center;color:var(--muted);font-size:13px}
+  .empty p{margin:0 0 14px}
+  .empty button{
+    appearance:none;border:1px solid var(--ink);background:transparent;color:var(--ink);
+    font-family:inherit;font-size:12.5px;padding:9px 16px;border-radius:999px;cursor:pointer;
+  }
+
+  .notice{
+    margin:0 20px 4px;padding:10px 12px;border:1px solid var(--line-strong);
+    border-radius:10px;background:var(--paper);font-size:11.5px;color:var(--muted);
+  }
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top:18px;padding:22px 20px calc(30px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.7;
+  }
+  footer p{margin:0 0 8px}
+  footer details{margin-top:14px}
+  footer summary{cursor:pointer;color:var(--ink);font-size:11.5px;outline:none}
+  footer details ul{margin:10px 0 0;padding-left:16px}
+  footer details li{margin-bottom:6px}
+  footer .sig{margin-top:18px;font-family:var(--serif);font-size:12px;letter-spacing:.02em;color:var(--ink)}
+
+  @media (min-width:700px){
+    .hero{padding:34px 24px 16px}
+    .hero h1{font-size:40px}
+    .filters{padding:12px 24px 14px}
+    .result-line{padding-left:24px;padding-right:24px}
+    .list{padding:0 24px}
+    footer{padding-left:24px;padding-right:24px}
+    .notice{margin-left:24px;margin-right:24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">2026.11.28 기준 · 전국 <span id="totalCount">—</span>개 전시</p>
+    <h1>지금, 전시</h1>
+    <p class="lede">미술관과 대안공간에서 지금 문을 열고 있는 전시를, 지역과 공간 유형으로 골라 봅니다.</p>
+  </header>
+
+  <div class="filters">
+    <div class="seg" role="group" aria-label="공간 유형">
+      <button class="seg-btn is-on" type="button" aria-pressed="true" data-cat="all">전체</button>
+      <button class="seg-btn" type="button" aria-pressed="false" data-cat="institution">제도 기관</button>
+      <button class="seg-btn" type="button" aria-pressed="false" data-cat="alternative">대안 공간</button>
+    </div>
+    <div class="chips" id="regionChips" role="group" aria-label="지역"></div>
+    <div class="tools">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="전시·공간·작가 검색" autocomplete="off" aria-label="검색">
+      </label>
+      <button class="toggle" id="freeToggle" type="button" aria-pressed="false">무료</button>
+      <button class="toggle" id="sortBtn" type="button" aria-label="정렬 기준 바꾸기(마감순/개막순)">마감순</button>
+    </div>
+  </div>
+
+  <p class="result-line"><span><b id="count">0</b>개의 전시</span><button class="reset" id="resetBtn" type="button">초기화</button></p>
+  <div id="notice" class="notice" hidden></div>
+
+  <main>
+    <ul class="list" id="list"></ul>
+    <div class="empty" id="empty" hidden>
+      <p>조건에 맞는 전시가 없습니다.</p>
+      <button type="button" id="emptyReset">필터 초기화</button>
+    </div>
+  </main>
+
+  <footer>
+    <p>전시 기간과 관람료는 주최 측 사정으로 바뀔 수 있습니다. 방문 전 각 기관의 공식 안내를 확인해 주세요.</p>
+    <p>카드의 링크는 기관·공간의 공식 페이지 또는 전시 정보 페이지로 연결됩니다.</p>
+    <details>
+      <summary>이번 정리에서 확인한 것</summary>
+      <ul>
+        <li><b>합정지구</b>(서울 마포)는 2024년 12월 운영을 종료해 목록에서 빠졌습니다.</li>
+        <li><b>공간 사일삼</b>(서울 문래)은 2025년 봄 전시 공간 운영을 종료했습니다.</li>
+        <li><b>부산현대미술관</b>은 2026.11.2~12.10 임시휴관으로 현재 전시가 없습니다.</li>
+        <li><b>국립현대미술관 덕수궁</b>은 이대원 회고전(11.8 종료) 이후 다음 전시(12.17 개막) 전까지 비어 있습니다.</li>
+        <li><b>시청각</b>(서울 통인동)은 최근 전시 일정을 확인하지 못해 넣지 않았습니다.</li>
+        <li>강원·제주, 대전·충청, 대구·경북의 대안공간은 이 시점에 확인된 전시가 적거나 없습니다.</li>
+      </ul>
+    </details>
+    <p class="sig">지금, 전시 · 2026.11.28 정리</p>
+  </footer>
+</div>
+
+<script id="exhibition-data" type="application/json">
+{
+  "snapshot": "2026-11-28",
+  "regions": [
+    {"key": "seoul", "label": "서울"},
+    {"key": "gyeonggi", "label": "경기·인천"},
+    {"key": "busan", "label": "부산·경남"},
+    {"key": "daegu", "label": "대구·경북"},
+    {"key": "gwangju", "label": "광주·전라"},
+    {"key": "daejeon", "label": "대전·충청"},
+    {"key": "gangwon", "label": "강원·제주"}
+  ],
+  "exhibitions": [
+    {"id":"mmca-seoul-do-ho-suh","title":"서도호","venue":"국립현대미술관 서울","category":"institution","region":"seoul","area":"종로구","start":"2026-08-27","end":"2027-02-09","fee":"8,000원","free":false,"artists":"서도호","summary":"3·4·5전시실과 MMCA 스튜디오를 아우르는 대규모 개인전. 집과 이동, 기억의 층위를 입체적으로 조망한다.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"mmca-seoul-artist-of-the-year-2026","title":"올해의 작가상 2026","venue":"국립현대미술관 서울","category":"institution","region":"seoul","area":"종로구","start":"2026-07-24","end":"2026-12-06","fee":"2,000원","free":false,"artists":"이해민선, 이정우, 전현선, 홍진훤","summary":"네 명의 후원 작가가 각자의 시선으로 완성한 신작을 한자리에서 비교하는 동시대 한국 미술의 자리.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"mmca-seoul-reading-technique","title":"읽기의 기술: 종이에서 픽셀로","venue":"국립현대미술관 서울","category":"institution","region":"seoul","area":"종로구","start":"2026-11-27","end":"2027-04-11","fee":"2,000원","free":false,"artists":"","summary":"한글 가로쓰기 도입 이후 인쇄에서 디지털로 옮겨온 그래픽 디자인과 텍스트·이미지의 관계를 추적한다.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"mmca-seoul-yang-jungwook","title":"그래도 해보던 날들","venue":"국립현대미술관 서울","category":"institution","region":"seoul","area":"종로구","start":"2026-04-17","end":"2027-02-28","fee":"무료","free":true,"artists":"양정욱","summary":"양정욱의 개인전. 서울관에서 무료로 만난다.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"mmca-seoul-lg-oled-2026","title":"MMCA×LG OLED 시리즈 2026: 김 크리스틴 선 〈완고한 바위, 무모한 싸움들〉","venue":"국립현대미술관 서울","category":"institution","region":"seoul","area":"종로구","start":"2026-07-31","end":"2026-11-29","fee":"무료","free":true,"artists":"김 크리스틴 선","summary":"높이 5.4m, 너비 8.1m 곡면 OLED 애니메이션과 대형 벽화가 지하 서울박스에서 만난다.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"mmca-changdong-2026","title":"창동레지던시 입주보고서 2026","venue":"국립현대미술관 창동레지던시","category":"institution","region":"seoul","area":"도봉구","start":"2026-11-20","end":"2026-11-29","fee":"무료","free":true,"artists":"무진형제, 이선민, 장종완 외","summary":"한 해 동안 입주 작가들이 쌓은 작업을 모아 보여주는 결과보고 전시.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"sema-yomojomo","title":"《요모조모 이슬기》","venue":"서울시립미술관 서소문본관","category":"institution","region":"seoul","area":"중구","start":"2026-11-26","end":"2027-02-28","fee":"무료","free":true,"artists":"이슬기","summary":"프랑스를 기반으로 활동해 온 이슬기의 국내 국공립미술관 첫 개인전. 조각·설치·영상 70여 점.","url":"https://sema.seoul.go.kr/kr/whatson/exhibition/detail?exNo=1596752","linkLabel":"공식"},
+    {"id":"sema-lynn-hershman","title":"《린 허쉬만 리슨: 나의 [나]들》","venue":"서울시립미술관 서소문본관","category":"institution","region":"seoul","area":"중구","start":"2026-10-21","end":"2027-02-21","fee":"무료","free":true,"artists":"린 허쉬만 리슨","summary":"미디어아트·영화의 선구자 린 허쉬만 리슨의 아시아 첫 대규모 개인전. 60년 작업 세계를 아우른다.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"sema-photo-diffusion","title":"《확산의 물결》","venue":"서울시립 사진미술관","category":"institution","region":"seoul","area":"도봉구","start":"2026-11-25","end":"2027-03-21","fee":"무료","free":true,"artists":"정희섭, 문선호, 이경모, 홍순태, 장진필, 이은주","summary":"한국 사진예술의 제도적 기반을 다진 여섯 작가의 작품 158점으로 구성한 소장품 기획전.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"sema-mechanical-gaze","title":"포토 디스커버리 프로젝트 《기계적 시선: 접촉하여 보기》","venue":"서울시립 사진미술관","category":"institution","region":"seoul","area":"도봉구","start":"2026-10-28","end":"2026-12-20","fee":"무료","free":true,"artists":"김영경","summary":"LiDAR처럼 인간의 눈을 거치지 않는 기계의 시각을 감상의 영역으로 끌어오는 김영경의 작업.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"sema-seoseoul-snake","title":"2026 서서울미술관 뉴미디어 신진작가전 《탈피하지 못하는 뱀은》","venue":"서울시립 서서울미술관","category":"institution","region":"seoul","area":"금천구","start":"2026-11-05","end":"2027-02-28","fee":"무료","free":true,"artists":"노오경, 세렌 후이","summary":"세대를 거쳐 전해진 기억의 침묵과 공백을 두 작가의 신미디어 작업으로 살핀다.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"sema-oh-yoon","title":"《오윤》","venue":"서울시립 미술아카이브","category":"institution","region":"seoul","area":"종로구","start":"2026-08-27","end":"2027-02-14","fee":"무료","free":true,"artists":"오윤","summary":"작고 40주기를 맞아 오윤 컬렉션으로 판화와 창작 과정을 다시 읽는 전시.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"sema-kwon-byungjun","title":"《권병준: 내 마음속에 너는》","venue":"서울시립 북서울미술관","category":"institution","region":"seoul","area":"노원구","start":"2026-06-11","end":"2027-05-16","fee":"무료","free":true,"artists":"권병준","summary":"기술과 인간, 비인간의 공생을 어린이의 눈높이로 풀어낸 어린이+ 전시.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"sema-sim-idaeun","title":"유휴공간 전시 《보편타당한 당신 ― 심이다은》","venue":"서울시립 북서울미술관","category":"institution","region":"seoul","area":"노원구","start":"2026-06-25","end":"2027-04-11","fee":"무료","free":true,"artists":"심이다은","summary":"소리의 역사가 경계를 허무는 과정을 좇는 심이다은의 설치.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"nowon-sema-collection","title":"자치구 협력전시 《SeMA Collection: 시선의 결》","venue":"노원아트뮤지엄","category":"institution","region":"seoul","area":"노원구","start":"2026-10-15","end":"2026-11-29","fee":"무료","free":true,"artists":"","summary":"서울시립미술관 소장품으로 구성한 노원문화재단 협력전.","url":"https://sema.seoul.go.kr/kr/whatson/landing?whenType=","linkLabel":"공식"},
+    {"id":"leeum-koo-jeong-a","title":"구정아: 우스모스","venue":"리움미술관","category":"institution","region":"seoul","area":"용산구","start":"2026-09-05","end":"2026-12-27","fee":"18,000원","free":false,"artists":"구정아","summary":"빛과 중력, 자석으로 빚은 설치가 M2와 로비, 야외 옹벽까지 이어지는 개인전.","url":"https://www.leeumhoam.org/leeum/exhibition/94","linkLabel":"공식"},
+    {"id":"leeum-into-other-spaces","title":"다른 공간 안으로: 여성 작가들의 공감각적 환경 1956-1976","venue":"리움미술관","category":"institution","region":"seoul","area":"용산구","start":"2026-05-05","end":"2026-11-29","fee":"18,000원","free":false,"artists":"","summary":"1956–1976년 여성 작가들이 만든 감각적 환경 설치를 다시 소환하는 기획전.","url":"https://www.leeumhoam.org/leeum/","linkLabel":"공식"},
+    {"id":"apma-sol-lewitt","title":"Sol LeWitt: Open Structure","venue":"아모레퍼시픽미술관","category":"institution","region":"seoul","area":"용산구","start":"2026-09-01","end":"2027-02-28","fee":"18,000원","free":false,"artists":"솔 르윗","summary":"개념미술의 구조와 체계를 조명하는 솔 르윗 개인전.","url":"https://ratilda.com/exhibitions/apma-202609-sol-lewitt-open-structure/","linkLabel":"전시 정보"},
+    {"id":"artsonje-koizumi-meiro","title":"고이즈미 메이로: 불, 어느 아카이브","venue":"아트선재센터","category":"institution","region":"seoul","area":"종로구","start":"2026-10-27","end":"2026-12-27","fee":"10,000원","free":false,"artists":"고이즈미 메이로","summary":"《불, 어느 아카이브》를 표제로 한 고이즈미 메이로의 개인전.","url":"https://artsonje.org/exhibition/%ea%b3%a0%ec%9d%b4%ec%a6%88%eb%af%b8-%eb%a9%94%ec%9d%b4%eb%a1%9c-%eb%b6%88-%ec%96%b4%eb%8a%90-%ec%95%84%ec%b9%b4%ec%9d%b4%eb%b8%8c-2/","linkLabel":"공식"},
+    {"id":"mmca-gwacheon-okeeffe","title":"조지아 오키프와 미국 모더니즘","venue":"국립현대미술관 과천","category":"institution","region":"gyeonggi","area":"과천시","start":"2026-11-12","end":"2027-03-21","fee":"3,000원","free":false,"artists":"조지아 오키프, 알프레드 스티글리츠 외 6인","summary":"오키프와 동시대 미국 모더니즘 작가 8인의 회화를 함께 보는 기획전.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"mmca-gwacheon-water-lilies","title":"MMCA 해외 명작: 수련과 샹들리에","venue":"국립현대미술관 과천","category":"institution","region":"gyeonggi","area":"과천시","start":"2025-10-02","end":"2027-01-03","fee":"3,000원","free":false,"artists":"","summary":"과천에서 만나는 해외 명작 특별전.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"hoam-art-spectrum-2026","title":"2026 아트스펙트럼 《방이있고모든라디오가각기다른주파수를향하고있다》","venue":"호암미술관","category":"institution","region":"gyeonggi","area":"용인시","start":"2026-09-01","end":"2026-12-27","fee":"16,000원","free":false,"artists":"","summary":"호암미술관의 연례 현대미술전 아트스펙트럼 2026.","url":"https://ratilda.com/exhibitions/hoam-202609-art-spectrum-2026/","linkLabel":"전시 정보"},
+    {"id":"njp-translocal-2026","title":"현대 트랜스로컬 시리즈 《하늘의 잔물결을 따라 — 달, 메아리, 모기, 그리고 밈》","venue":"백남준아트센터","category":"institution","region":"gyeonggi","area":"용인시","start":"2026-11-05","end":"2027-03-28","fee":"무료","free":true,"artists":"김 크리스틴 선, 비아히츠, 제인 진 카이젠, 비비안 카쿠리","summary":"네 작가가 달과 신화, 미디어의 잔물결을 각자의 방식으로 다루는 기획전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"suwon-lee-youngil","title":"이영일","venue":"수원시립미술관 행궁 본관","category":"institution","region":"gyeonggi","area":"수원시","start":"2026-11-26","end":"2027-03-07","fee":"4,000원","free":false,"artists":"이영일","summary":"수원시립미술관 행궁 본관에서 열리는 이영일 개인전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"goyang-aram-spanish-masters","title":"스페인 미술 거장전 - 피카소 | 미로 | 달리: 20세기 그래픽 아트를 열다","venue":"고양시립 아람미술관","category":"institution","region":"gyeonggi","area":"고양시","start":"2026-10-21","end":"2027-02-21","fee":"20,000원","free":false,"artists":"피카소, 미로, 달리","summary":"세 거장의 그래픽 아트로 20세기 미술의 문을 다시 여는 기획전.","url":"https://ratilda.com/exhibitions/goyang-aram-art-museum-202610-spanish-masters-picasso-miro-dali/","linkLabel":"전시 정보"},
+    {"id":"kl-museum-wifredo-lam","title":"위프레도 람: 새로운 신세계","venue":"K&L 뮤지엄","category":"institution","region":"gyeonggi","area":"과천시","start":"2026-08-30","end":"2027-01-31","fee":"6,000원","free":false,"artists":"위프레도 람","summary":"쿠바 출신 거장 위프레도 람의 회화와 판화를 만나는 개인전.","url":"https://ratilda.com/exhibitions/kl-museum-202608-wifredo-lam/","linkLabel":"전시 정보"},
+    {"id":"ggm-review","title":"《다시 볼래? RE:VIEW》","venue":"경기도미술관","category":"institution","region":"gyeonggi","area":"안산시","start":"2026-09-01","end":"2026-11-29","fee":"무료","free":true,"artists":"배형경, 양태근, 최정화","summary":"배형경·양태근·최정화 세 작가의 작업을 다시 읽는 3인전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"iap-open-studio-2026","title":"2026 IAP 오픈스튜디오","venue":"인천아트플랫폼","category":"institution","region":"gyeonggi","area":"인천 제물포구","start":"2026-11-06","end":"2026-11-29","fee":"무료","free":true,"artists":"김정은, 신승엽, 유장우 외 10인","summary":"입주 작가 8인과 대학 연계 3교의 작업실 공개, 그리고 프로젝트 결과발표 전시.","url":"https://inartplatform.kr/program/view?no=1362","linkLabel":"공식"},
+    {"id":"busan-yesterdays","title":"이 모든 어제의 미술관에게 Dear All The Yesterdays","venue":"부산시립미술관","category":"institution","region":"busan","area":"해운대구","start":"2026-09-17","end":"2027-03-14","fee":"무료","free":true,"artists":"","summary":"2년여의 리노베이션을 마치고 재개관한 미술관이 건축과 기록, 기억으로 지나온 시간을 다시 읽는 소장자원 특별전. 참여 작가 5인이 자료로 남지 않은 면면을 오늘의 시선으로 쌓는다.","url":"https://art.busan.go.kr/tblTsite07Display/viewNowClient.nm?id=2026091311114793","linkLabel":"공식"},
+    {"id":"busan-future-museology","title":"Future Museology 퓨쳐뮤지올로지","venue":"부산시립미술관","category":"institution","region":"busan","area":"해운대구","start":"2026-09-17","end":"2027-03-14","fee":"무료","free":true,"artists":"","summary":"부산시립미술관 재개관과 함께 시작해 2027년 3월까지 이어지는 기획전.","url":"https://art.busan.go.kr/tblTsite07Display/listNowClient.nm","linkLabel":"공식"},
+    {"id":"busan-waves","title":"그러나 우리는 아직도 이 바다 높은 물결 위에 있다: 1945-1953","venue":"부산시립미술관","category":"institution","region":"busan","area":"해운대구","start":"2026-09-17","end":"2027-02-14","fee":"무료","free":true,"artists":"","summary":"1945–1953년, 해방과 전쟁을 건너온 부산 미술의 시간을 다루는 재개관 특별전.","url":"https://art.busan.go.kr/tblTsite07Display/listNowClient.nm","linkLabel":"공식"},
+    {"id":"busan-safe-base","title":"안전기지 Safe Base","venue":"부산시립미술관","category":"institution","region":"busan","area":"해운대구","start":"2026-09-17","end":"2027-05-30","fee":"무료","free":true,"artists":"","summary":"부산시립미술관에서 2027년 5월까지 이어지는 기획전.","url":"https://art.busan.go.kr/tblTsite07Display/listNowClient.nm","linkLabel":"공식"},
+    {"id":"ulsan-lee-jung-seob","title":"끝내지 못한 이야기 — 국민화가 이중섭","venue":"울산시립미술관","category":"institution","region":"busan","area":"울산 중구","start":"2026-10-15","end":"2027-01-17","fee":"1,000원 (울산시민 500원)","free":false,"artists":"이중섭","summary":"이중섭의 삶과 작품을 다시 읽는 대규모 회고전.","url":"https://ratilda.com/exhibitions/ulsan-moa-202610-lee-jung-seob/","linkLabel":"전시 정보"},
+    {"id":"ulsan-industry-dream","title":"울산시립미술관 승격 30주년 기념전 《산업의 꿈, 사람의 시간》","venue":"울산시립미술관","category":"institution","region":"busan","area":"울산 중구","start":"2026-11-05","end":"2027-02-21","fee":"1,000원 (울산시민 500원)","free":false,"artists":"","summary":"울산시 승격 30주년을 기념해 산업도시의 시간과 사람을 돌아보는 전시.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"clayarch-unseen","title":"2026 소장품전 《2026, 보이지 않는 UNSEEN》","venue":"클레이아크김해미술관","category":"institution","region":"busan","area":"김해시","start":"2026-08-25","end":"2026-11-29","fee":"공식 안내 확인","free":null,"artists":"강경연","summary":"소장품으로 구성한 2026 소장품전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"clayarch-wrinkles","title":"[개관 20주년 특별기획전] 주름과 덧댐 Wrinkles and Layers","venue":"클레이아크김해미술관","category":"institution","region":"busan","area":"김해시","start":"2026-04-17","end":"2027-02-09","fee":"공식 안내 확인","free":null,"artists":"","summary":"건축을 주제로 개관 20주년을 기념하는 특별전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"daegu-portrait-of-modernity","title":"《피카소에서 키키 스미스까지 — 모더니티의 초상》","venue":"대구미술관","category":"institution","region":"daegu","area":"수성구","start":"2026-11-17","end":"2027-03-14","fee":"10,000원","free":false,"artists":"","summary":"초상이라는 장르로 20세기 모더니즘의 흐름을 훑는 기획전.","url":"https://daeguartmuseum.or.kr/","linkLabel":"공식"},
+    {"id":"daegu-steffen-tiede","title":"2026 어미홀 프로젝트 《스테판 티데: 시간의 어긋남》","venue":"대구미술관","category":"institution","region":"daegu","area":"수성구","start":"2026-10-20","end":"2027-02-14","fee":"1,000원","free":false,"artists":"스테판 티데","summary":"독일 작가 스테판 티데의 개인전.","url":"https://daeguartmuseum.or.kr/","linkLabel":"공식"},
+    {"id":"daegu-lee-myung-mi","title":"제26회 이인성미술상 수상자전 《이명미: 더 이상은 말할 수 없다》","venue":"대구미술관","category":"institution","region":"daegu","area":"수성구","start":"2026-11-03","end":"2027-02-14","fee":"1,000원","free":false,"artists":"이명미","summary":"이인성미술상 수상자 이명미의 개인전. 2·3전시실과 선큰가든.","url":"https://daeguartmuseum.or.kr/","linkLabel":"공식"},
+    {"id":"kansong-gyeomjae","title":"겸재 정선 — 조선의 눈으로 조선을 그리다","venue":"대구간송미술관","category":"institution","region":"daegu","area":"수성구","start":"2026-09-16","end":"2026-12-27","fee":"14,000원","free":false,"artists":"겸재 정선","summary":"겸재 탄신 350주년을 기념하는 특별전.","url":"https://ratilda.com/exhibitions/kansong-daegu-202609-gyeomjae-jeong-seon/","linkLabel":"전시 정보"},
+    {"id":"pohang-refigure","title":"RE: Figure 변화하는 형상, 확장되는 조각","venue":"포항시립미술관","category":"institution","region":"daegu","area":"포항시","start":"2026-09-22","end":"2027-01-03","fee":"무료","free":true,"artists":"김선혁, 소현우, 송진수, 유봉상, 이용재","summary":"형상과 조각의 확장을 다루는 5인전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"gwangju-hajungwoong","title":"하정웅컬렉션전 Ⅱ 《사물의 재발견: 재일 작가와 한국 현대미술》","venue":"광주시립미술관 하정웅미술관","category":"institution","region":"gwangju","area":"광주 서구","start":"2026-10-20","end":"2026-11-29","fee":"무료","free":true,"artists":"곽인식, 이우환, 박서보 외 11인","summary":"모노하와 한국 단색화를 잇는 회화·판화·사진 60점.","url":"https://www.mcst.go.kr/site/s_culture/culture/cultureView.jsp?pSeq=77123","linkLabel":"공식"},
+    {"id":"acc-impressionists","title":"《인상파, 찬란한 순간들》","venue":"국립아시아문화전당","category":"institution","region":"gwangju","area":"광주 동구","start":"2026-09-23","end":"2027-02-21","fee":"공식 안내 확인","free":null,"artists":"","summary":"인상파의 빛과 순간을 다시 만나는 기획전.","url":"https://www.acc.go.kr/main/exhibition.do?PID=0202","linkLabel":"공식"},
+    {"id":"acc-future-listeners","title":"《미래의 청취자들에게: 이동하는 소리》","venue":"국립아시아문화전당","category":"institution","region":"gwangju","area":"광주 동구","start":"2026-09-03","end":"2027-02-14","fee":"공식 안내 확인","free":null,"artists":"","summary":"소리의 이동과 청취의 조건을 다루는 기획전.","url":"https://www.acc.go.kr/main/exhibition.do?PID=0202","linkLabel":"공식"},
+    {"id":"jeonnam-son-fautrier","title":"손상기, 장 포트리에: 회색과 장밋빛","venue":"전남미술관","category":"institution","region":"gwangju","area":"광양시","start":"2026-11-24","end":"2027-03-14","fee":"1,000원","free":false,"artists":"손상기, 장 포트리에","summary":"두 작가의 회화를 나란히 놓고 회색과 장밋빛의 결을 비교하는 기획전.","url":"https://ratilda.com/exhibitions/jeonnam-moa-202611-son-sang-ki-jean-fautrier/","linkLabel":"전시 정보"},
+    {"id":"jeonnam-bae-unseong","title":"배운성: 이방인의 초상","venue":"전남미술관","category":"institution","region":"gwangju","area":"광양시","start":"2026-11-10","end":"2027-02-28","fee":"1,000원","free":false,"artists":"배운성","summary":"배운성의 삶과 작업을 조명하는 전시.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"daejeon-regional-art","title":"지역미술조명사업III 《선과 색, 지역의 기억》","venue":"대전시립미술관","category":"institution","region":"daejeon","area":"대전 서구","start":"2026-10-21","end":"2027-01-31","fee":"500원","free":false,"artists":"이종상, 유희영, 이철주, 하동철","summary":"지역 미술의 선과 색을 다시 보는 4인전.","url":"https://www.daejeon.go.kr/dma/","linkLabel":"공식"},
+    {"id":"leeungno-dance","title":"《춤: 붓과 몸의 리듬》","venue":"이응노미술관","category":"institution","region":"daejeon","area":"대전 서구","start":"2026-10-13","end":"2026-11-29","fee":"1,000원","free":false,"artists":"이응노","summary":"이응노의 붓질과 몸의 리듬을 다루는 기획전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"heredium-shiota","title":"시오타 치하루: 기억의 빛 속으로","venue":"헤레디움","category":"institution","region":"daejeon","area":"대전 동구","start":"2026-08-30","end":"2027-02-21","fee":"15,000원","free":false,"artists":"시오타 치하루","summary":"실과 사물로 기억과 부재를 잇는 대형 설치 등 28점.","url":"https://ratilda.com/exhibitions/heredium-202608-chiharu-shiota-into-the-light-of-memory/","linkLabel":"전시 정보"},
+    {"id":"mmca-cheongju-nostalgia","title":"MMCA 뉴미디어 소장품 특별전 《기술의 노스탤지어》","venue":"국립현대미술관 청주","category":"institution","region":"daejeon","area":"청주시","start":"2026-11-06","end":"2027-03-14","fee":"2,000원","free":false,"artists":"","summary":"뉴미디어 소장품으로 기술과 향수의 관계를 살피는 특별전.","url":"https://www.mmca.go.kr/exhibitions/progressList.do","linkLabel":"공식"},
+    {"id":"cheongju-everything","title":"2026 청주시립미술관 기획전 《세상의 모든 것 — 시들고 피어나고 그렇게 살아가고》","venue":"청주시립미술관","category":"institution","region":"daejeon","area":"청주시","start":"2026-11-17","end":"2027-02-09","fee":"1,000원","free":false,"artists":"강호생, 이용택, 이홍원","summary":"세 작가가 그린 삶과 자연의 시간.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"museum-san-lee-bae","title":"En attendant: 기다리며","venue":"뮤지엄 산","category":"institution","region":"gangwon","area":"원주시","start":"2026-04-07","end":"2026-12-06","fee":"23,000원 (패스권)","free":false,"artists":"이배","summary":"이배의 회화와 설치를 만나는 개인전.","url":"https://ratilda.com/exhibitions/museum-san-202604-lee-bae-en-attendant/","linkLabel":"전시 정보"},
+    {"id":"museum-san-park-raehyun","title":"뮤지엄 SAN 소장품 다시보기: 박래현","venue":"뮤지엄 산","category":"institution","region":"gangwon","area":"원주시","start":"2026-04-07","end":"2026-12-06","fee":"23,000원 (패스권)","free":false,"artists":"박래현","summary":"소장품으로 다시 보는 박래현의 작업.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"gangneung-cruz-diez","title":"크루즈 디에즈: RGB, 공간 속의 색","venue":"강릉시립미술관 솔올","category":"institution","region":"gangwon","area":"강릉시","start":"2026-11-11","end":"2027-02-14","fee":"10,000원","free":false,"artists":"카를로스 크루즈 디에즈","summary":"색을 공간으로 확장한 크루즈 디에즈의 작업 세계.","url":"https://ratilda.com/exhibitions/gangneung-moa-solol-202611-cruz-diez-rgb/","linkLabel":"전시 정보"},
+    {"id":"gangneung-park-yeonhoo","title":"《어디에도 닿지 않는 무게》","venue":"강릉시립미술관 교동","category":"institution","region":"gangwon","area":"강릉시","start":"2026-11-04","end":"2026-11-29","fee":"무료","free":true,"artists":"박연후","summary":"박연후 개인전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"changyul-lee-kim","title":"이응노·김창열","venue":"제주도립 김창열미술관","category":"institution","region":"gangwon","area":"제주시","start":"2026-11-10","end":"2027-03-01","fee":"2,000원 (관람권)","free":false,"artists":"이응노, 김창열","summary":"파리를 무대로 활동한 두 거장의 문자와 현대미술을 함께 보는 특별전.","url":"https://www.jeju.go.kr/jmoa/","linkLabel":"공식"},
+    {"id":"jeju-park-kwangjin","title":"박광진: 마주한 자연","venue":"제주현대미술관","category":"institution","region":"gangwon","area":"제주시","start":"2026-11-06","end":"2027-02-14","fee":"무료","free":true,"artists":"박광진","summary":"기증작 249점 가운데 주요 작품으로 보는 60여 년의 자연.","url":"https://www.jeju.go.kr/jejumuseum/shows/current.htm","linkLabel":"공식"},
+    {"id":"jeju-salon-comparaison","title":"살롱 꽁빠레종 제주 특별전","venue":"제주현대미술관","category":"institution","region":"gangwon","area":"제주시","start":"2026-11-06","end":"2027-03-07","fee":"무료","free":true,"artists":"박광진 외 19인","summary":"파리 살롱 꽁빠레종에 참여해 온 한국 작가 19인의 작품.","url":"https://www.jeju.go.kr/jejumuseum/shows/current.htm","linkLabel":"공식"},
+    {"id":"jeju-kim-heungsoo","title":"김흥수: 하모니즘의 이름으로","venue":"제주현대미술관","category":"institution","region":"gangwon","area":"제주시","start":"2026-11-06","end":"2027-02-14","fee":"공식 안내 확인","free":null,"artists":"김흥수","summary":"사실과 추상을 한 화면에 담은 하모니즘 화가 김흥수의 세계.","url":"https://www.jeju.go.kr/jejumuseum/shows/current.htm","linkLabel":"공식"},
+    {"id":"gidang-untitled","title":"기당미술관 소장품전 《무제 untilted: 의도적 부재》","venue":"서귀포 기당미술관","category":"institution","region":"gangwon","area":"서귀포시","start":"2026-11-22","end":"2027-02-21","fee":"공식 안내 확인","free":null,"artists":"","summary":"소장품으로 구성한 기획전.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+    {"id":"jeju-lee-jungseop-archive","title":"이중섭 아카이브 전시 5부: 1956-1986년","venue":"이중섭미술관","category":"institution","region":"gangwon","area":"서귀포시","start":"2026-09-02","end":"2027-01-31","fee":"공식 안내 확인","free":null,"artists":"이중섭","summary":"이중섭 아카이브 연작의 다섯 번째 전시.","url":"https://ratilda.com/exhibitions/","linkLabel":"전시 정보"},
+
+    {"id":"ujeongguk-kim-kyungmook","title":"김경묵 개인전 《그 그리고 그들: He and They》","venue":"탈영역우정국","category":"alternative","region":"seoul","area":"마포구","start":"2026-11-18","end":"2026-12-07","fee":"무료","free":true,"artists":"김경묵","summary":"학교라는 제도 공간에서 성소수자가 겪은 배제와 패싱의 기억을 다채널 영상과 VR로 다룬다.","url":"https://ratilda.com/exhibitions/talyeongyeok-ujeongguk-202611-kim-kyungmook-he-and-they/","linkLabel":"전시 정보"},
+    {"id":"boan-heemin-son","title":"손희민 개인전: 키르카 Circa","venue":"통의동 보안여관","category":"alternative","region":"seoul","area":"종로구","start":"2026-11-21","end":"2026-12-13","fee":"무료","free":true,"artists":"손희민","summary":"‘미래 화석’ 연작으로 생물과 광물, 자연물과 인공물의 경계를 오가는 조각과 영상·사운드.","url":"https://kmisul.com/article/202611252246001","linkLabel":"기사"},
+    {"id":"willingndealing-park-nohwan","title":"박노완 개인전 《패배의 즐거움》","venue":"스페이스 윌링앤딜링","category":"alternative","region":"seoul","area":"용산구","start":"2026-11-28","end":"2026-12-30","fee":"무료","free":true,"artists":"박노완","summary":"오픈 월드 게임 속에서 마주친 인물과 풍경을 회화의 모델로 삼은 신작.","url":"https://www.willingndealing.org/","linkLabel":"공식"},
+    {"id":"loop-sound-effects-2026","title":"사운드 이펙트 서울 2026: 을지로","venue":"대안공간 루프","category":"alternative","region":"seoul","area":"중구","start":"2026-11-20","end":"2026-11-28","fee":"무료","free":true,"artists":"신혜영, 한재석 외","summary":"을지로의 일곱 공간을 잇는 사운드 아트 축제. 루프에서는 신혜영·한재석의 설치를 선보인다.","url":"http://altspaceloop.com/exhibitions/sfx2026","linkLabel":"공식"},
+    {"id":"amado-jeong-jeonghwa","title":"정정화 개인전 《유령이 삼켜버린 편지를 찾아서 Ⅱ》","venue":"아마도예술공간","category":"alternative","region":"seoul","area":"용산구","start":"2026-10-30","end":"2026-11-29","fee":"무료","free":true,"artists":"정정화","summary":"정정화 개인전. 한남동 아마도예술공간.","url":"https://anthology-art.org/ko/seoul/calendar","linkLabel":"전시 정보"},
+    {"id":"gongwon-seo-hyunseok","title":"서현석 《셰에라자드의 섬망》","venue":"아트스페이스 공-원","category":"alternative","region":"seoul","area":"서대문구","start":"2026-11-19","end":"2026-11-29","fee":"무료","free":true,"artists":"서현석","summary":"영화의 시간과 의식을 여러 편의 작업으로 펼치는 개인전.","url":"https://kmisul.com/article/202611252248001","linkLabel":"기사"},
+    {"id":"onsu-kim-danah","title":"김단아 개인전 《걷기, 중첩하는 기억 사이로》","venue":"온수공간","category":"alternative","region":"seoul","area":"서울","start":"2026-11-25","end":"2026-11-29","fee":"무료","free":true,"artists":"김단아","summary":"김단아 개인전. 온수동의 작은 전시 공간에서 열린다.","url":"https://anthology-art.org/ko/seoul/calendar","linkLabel":"전시 정보"},
+    {"id":"arcade-soft-body","title":"Soft Body Hard Screen","venue":"아케이드서울","category":"alternative","region":"seoul","area":"영등포구","start":"2026-11-07","end":"2026-11-28","fee":"무료","free":true,"artists":"","summary":"미디어아트를 매개로 몸과 화면의 관계를 다루는 전시.","url":"https://anthology-art.org/ko/seoul/calendar","linkLabel":"전시 정보"},
+    {"id":"spacebv-yoon-seokwon","title":"윤석원 《여일 如一: The Yesterday Yet to Come》","venue":"space bv (붐빌)","category":"alternative","region":"busan","area":"부산 금정구","start":"2026-11-10","end":"2026-12-30","fee":"공식 안내 확인","free":null,"artists":"윤석원","summary":"보수동 헌책방 골목과 광복동 음악다방 등 부산의 장소와 기억에서 출발한 신작.","url":"https://ratilda.com/exhibitions/space-bv-202611-the-yesterday-yet-to-come/","linkLabel":"전시 정보"},
+    {"id":"spacehigh-byeon-daeyong","title":"변대용 개인전 《꽃들의 연대 Solidarity of Flowers》","venue":"스페이스 하이","category":"alternative","region":"busan","area":"부산","start":"2026-11-04","end":"2026-11-29","fee":"무료","free":true,"artists":"변대용","summary":"조각으로 알려진 작가가 드로잉과 회화를 대대적으로 선보이는 첫 전시.","url":"https://www.mcst.go.kr/site/s_culture/culture/cultureView.jsp?pSeq=78815","linkLabel":"공식"},
+    {"id":"moho-over39","title":"《만 39세 이상》 릴레이 개인전","venue":"대안공간 모호주택","category":"alternative","region":"daegu","area":"대구 중구","start":"2026-10-15","end":"2026-12-31","fee":"공식 안내 확인","free":null,"artists":"전연호, 류현욱, 비단실, 이소진 외","summary":"북성로의 오래된 양옥집을 고친 아티스트런스페이스에서 이어지는 릴레이 개인전.","url":"https://www.artistcenter.or.kr/pg/bbs/board.php?bo_table=artist02&wr_id=29","linkLabel":"공간 정보"},
+    {"id":"artspacehouse-lee-kangwook","title":"이강욱 《끝없이 광활한 하나 One, Infinitely Vast》","venue":"예술공간 집","category":"alternative","region":"gwangju","area":"광주 동구","start":"2026-11-12","end":"2026-12-12","fee":"무료","free":true,"artists":"이강욱","summary":"미세한 입자와 붓질에서 우주적 공간을 끌어내는 추상회화 40여 점. 한옥 전시장에서 만난다.","url":"https://www.artspacehouse.com/","linkLabel":"공식"},
+    {"id":"space-dum-han-heesun","title":"한희선 《하나, 스물의 집: 기억의 지층》","venue":"공간 듬","category":"alternative","region":"gyeonggi","area":"인천 미추홀구","start":"2026-11-14","end":"2026-12-06","fee":"무료","free":true,"artists":"한희선","summary":"스물한 채의 집을 거친 이주의 기억을 투명한 지붕 아래 설치로 펼치는 전시.","url":"http://www.incheonin.com/news/articleView.html?idxno=122205","linkLabel":"기사"}
+  ]
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var DATA = JSON.parse(document.getElementById('exhibition-data').textContent);
+  var REGIONS = DATA.regions;
+  var REGION_LABEL = {};
+  REGIONS.forEach(function (r) { REGION_LABEL[r.key] = r.label; });
+  var ITEMS = DATA.exhibitions;
+
+  var state = { cat: 'all', region: 'all', q: '', freeOnly: false, sort: 'ending' };
+
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var countEl = document.getElementById('count');
+  var totalEl = document.getElementById('totalCount');
+  var noticeEl = document.getElementById('notice');
+  var qEl = document.getElementById('q');
+  var freeBtn = document.getElementById('freeToggle');
+  var sortBtn = document.getElementById('sortBtn');
+  var chipsEl = document.getElementById('regionChips');
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+
+  /* ---- dates ---- */
+  function parseDate(s) {
+    var p = s.split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function startOfToday() {
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  var TODAY = startOfToday();
+  var DAY = 86400000;
+
+  function daysBetween(a, b) { return Math.round((b - a) / DAY); }
+
+  function fmtDate(iso) {
+    var d = parseDate(iso);
+    return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
+  }
+  function fmtRange(item) {
+    return fmtDate(item.start) + ' – ' + fmtDate(item.end);
+  }
+
+  /* precompute */
+  ITEMS.forEach(function (it) {
+    it._start = parseDate(it.start);
+    it._end = parseDate(it.end);
+    it._hay = [it.title, it.venue, it.artists, it.area, REGION_LABEL[it.region] || '']
+      .join(' ').toLowerCase();
+  });
+
+  var ACTIVE = ITEMS.filter(function (it) {
+    return it._start <= TODAY && TODAY <= it._end;
+  });
+
+  function statusOf(it) {
+    var left = daysBetween(TODAY, it._end);
+    if (left < 0) return { text: '종료', soon: false };
+    if (left === 0) return { text: '오늘 종료', soon: true };
+    if (left <= 7) return { text: 'D-' + left + ' · 곧 종료', soon: true };
+    return { text: '진행 중', soon: false };
+  }
+
+  /* ---- region chips ---- */
+  function buildChips() {
+    var base = [{ key: 'all', label: '전체' }].concat(REGIONS);
+    base.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (state.region === r.key ? ' is-on' : '');
+      b.setAttribute('data-region', r.key);
+      b.setAttribute('aria-pressed', state.region === r.key ? 'true' : 'false');
+      var label = document.createElement('span');
+      label.textContent = r.label;
+      var n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = String(countFor(r.key));
+      b.appendChild(label);
+      b.appendChild(n);
+      b.addEventListener('click', function () {
+        state.region = r.key;
+        refreshChips();
+        render();
+      });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function countFor(regionKey) {
+    return ACTIVE.filter(function (it) {
+      if (state.cat !== 'all' && it.category !== state.cat) return false;
+      if (regionKey !== 'all' && it.region !== regionKey) return false;
+      return true;
+    }).length;
+  }
+
+  function refreshChips() {
+    Array.prototype.forEach.call(chipsEl.children, function (b) {
+      var on = b.getAttribute('data-region') === state.region;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.lastChild.textContent = String(countFor(b.getAttribute('data-region')));
+    });
+  }
+
+  /* ---- card ---- */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null && text !== '') n.textContent = text;
+    return n;
+  }
+
+  function buildCard(it) {
+    var li = el('li', 'card');
+    var st = statusOf(it);
+
+    var meta = el('div', 'meta');
+    var badge = el('span', 'badge ' + (it.category === 'alternative' ? 'badge--alt' : 'badge--inst'),
+      it.category === 'alternative' ? '대안 공간' : '제도 기관');
+    meta.appendChild(badge);
+
+    var regionText = (REGION_LABEL[it.region] || '') + (it.area ? ' · ' + it.area : '');
+    meta.appendChild(el('span', 'region', regionText));
+    meta.appendChild(el('span', 'status' + (st.soon ? ' status--soon' : ''), st.text));
+    li.appendChild(meta);
+
+    li.appendChild(el('h2', null, it.title));
+    li.appendChild(el('p', 'venue', it.venue));
+    if (it.artists) li.appendChild(el('p', 'artists', it.artists));
+    if (it.summary) li.appendChild(el('p', 'sum', it.summary));
+
+    var foot = el('div', 'foot');
+    foot.appendChild(el('span', 'dates', fmtRange(it)));
+    if (it.fee) foot.appendChild(el('span', 'fee', it.fee));
+    if (it.url) {
+      var a = el('a', 'more', it.linkLabel || '안내');
+      a.href = it.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', it.title + ' ' + (it.linkLabel || '안내') + ' 페이지 열기');
+      foot.appendChild(a);
+    }
+    li.appendChild(foot);
+    return li;
+  }
+
+  /* ---- render ---- */
+  function visibleItems() {
+    var q = state.q.trim().toLowerCase();
+    var out = ACTIVE.filter(function (it) {
+      if (state.cat !== 'all' && it.category !== state.cat) return false;
+      if (state.region !== 'all' && it.region !== state.region) return false;
+      if (state.freeOnly && it.free !== true) return false;
+      if (q && it._hay.indexOf(q) === -1) return false;
+      return true;
+    });
+    if (state.sort === 'opening') {
+      out.sort(function (a, b) { return b._start - a._start || a._end - b._end; });
+    } else {
+      out.sort(function (a, b) { return a._end - b._end || a._start - b._start; });
+    }
+    return out;
+  }
+
+  function render() {
+    var items = visibleItems();
+    listEl.textContent = '';
+    var frag = document.createDocumentFragment();
+    items.forEach(function (it) { frag.appendChild(buildCard(it)); });
+    listEl.appendChild(frag);
+
+    countEl.textContent = String(items.length);
+    emptyEl.hidden = items.length !== 0;
+    refreshChips();
+  }
+
+  /* ---- notices ---- */
+  function showNotices() {
+    var msgs = [];
+    var snapshot = parseDate(DATA.snapshot);
+    var drift = daysBetween(snapshot, TODAY);
+    if (drift > 0) {
+      msgs.push('이 목록은 ' + fmtDate(DATA.snapshot) + ' 기준입니다. 오늘과 ' + drift + '일 차이가 있으니 방문 전 공식 안내를 확인하세요.');
+    }
+    if (ACTIVE.length === 0) {
+      msgs.push('기준일에 열려 있던 전시가 모두 끝났습니다. 새 전시 정보를 기다려 주세요.');
+    }
+    if (msgs.length) {
+      noticeEl.textContent = msgs.join(' ');
+      noticeEl.hidden = false;
+    }
+  }
+
+  /* ---- events ---- */
+  segBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.cat = b.getAttribute('data-cat');
+      segBtns.forEach(function (x) {
+        var on = x === b;
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      render();
+    });
+  });
+
+  qEl.addEventListener('input', function () {
+    state.q = qEl.value;
+    render();
+  });
+
+  freeBtn.addEventListener('click', function () {
+    state.freeOnly = !state.freeOnly;
+    freeBtn.classList.toggle('is-on', state.freeOnly);
+    freeBtn.setAttribute('aria-pressed', state.freeOnly ? 'true' : 'false');
+    render();
+  });
+
+  sortBtn.addEventListener('click', function () {
+    state.sort = state.sort === 'ending' ? 'opening' : 'ending';
+    var opening = state.sort === 'opening';
+    sortBtn.textContent = opening ? '개막순' : '마감순';
+    sortBtn.setAttribute('aria-label', '정렬: ' + (opening ? '개막순' : '마감순') + ' (누르면 ' + (opening ? '마감순' : '개막순') + ')');
+    render();
+  });
+
+  function resetAll() {
+    state.cat = 'all'; state.region = 'all'; state.q = ''; state.freeOnly = false; state.sort = 'ending';
+    qEl.value = '';
+    freeBtn.classList.remove('is-on');
+    freeBtn.setAttribute('aria-pressed', 'false');
+    sortBtn.classList.remove('is-on');
+    sortBtn.textContent = '마감순';
+    sortBtn.setAttribute('aria-label', '정렬 기준 바꾸기(마감순/개막순)');
+    segBtns.forEach(function (x) {
+      var on = x.getAttribute('data-cat') === 'all';
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    render();
+  }
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+  document.getElementById('emptyReset').addEventListener('click', resetAll);
+
+  /* ---- boot ---- */
+  totalEl.textContent = String(ACTIVE.length);
+  buildChips();
+  showNotices();
+  render();
+
+  /* ---- PWA ---- */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
