@@ -27,6 +27,11 @@ python3 -m http.server 8000
 
 ## 배포 (GitHub Pages)
 
+**지금 배포되어 있습니다: https://kgcsvr7wvz-cloud.github.io/korea-exhibitions/**
+(저장소: https://github.com/kgcsvr7wvz-cloud/korea-exhibitions — `main` 브랜치 `/ (root)` 배포)
+
+처음부터 다시 올릴 때는:
+
 1. 저장소를 하나 만들고 `exhibition-app/` 안의 파일을 저장소 최상위에 올립니다.
    ```bash
    git init
@@ -38,6 +43,9 @@ python3 -m http.server 8000
    ```
 2. GitHub → Settings → Pages → Source: `Deploy from a branch`, Branch: `main` / `/ (root)`.
 3. 잠시 뒤 `https://<사용자>.github.io/<저장소>/` 로 열립니다.
+
+이미 배포된 사이트를 갱신할 때는 `index.html`을 고친 뒤 `sw.js`의 `CACHE` 이름을 올리고
+`git commit` → `git push` 하면 됩니다(1~2분 안에 반영).
 
 ## 아이폰 홈 화면에 추가
 
