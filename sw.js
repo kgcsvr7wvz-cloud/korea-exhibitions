@@ -1,6 +1,6 @@
 /* 지금, 전시 — offline shell.
    Bump CACHE when index.html changes so the new list is picked up. */
-const CACHE = 'jigeum-jeonsi-v1';
+const CACHE = 'jigeum-jeonsi-v2';
 const SHELL = [
   './',
   './index.html',
